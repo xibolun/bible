@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   Button,
@@ -54,8 +54,18 @@ export function ScriptureSearch({
   const request = useRef(0);
   const list = useRef<HTMLOListElement>(null);
   const input = useRef<InputRef>(null);
+  const initiallyFocused = useRef(false);
+  const attachInput = useCallback((node: InputRef | null) => {
+    input.current = node;
+    // Drawer mounts its input after the parent's first effect. Native autofocus
+    // would scroll the whole reader to the input while it is still offscreen.
+    if (node && !initiallyFocused.current) {
+      node.focus({ cursor: "all", preventScroll: true });
+      initiallyFocused.current = true;
+    }
+  }, []);
   useEffect(() => {
-    input.current?.focus({ cursor: "all" });
+    input.current?.focus({ cursor: "all", preventScroll: true });
   }, [focusRequest]);
   useEffect(() => {
     if (!pattern) return;
@@ -98,7 +108,8 @@ export function ScriptureSearch({
     <Drawer
       open
       title={t("经文搜索", "Scripture search")}
-      size="100%"
+      placement="right"
+      size="var(--search-panel-width)"
       getContainer={false}
       mask={false}
       focusable={{ trap: false, focusTriggerAfterClose: false }}
@@ -106,8 +117,6 @@ export function ScriptureSearch({
       rootClassName="search-drawer"
       rootStyle={{
         position: "absolute",
-        left: "auto",
-        width: "var(--search-panel-width)",
       }}
       onClose={onClose}
     >
@@ -125,8 +134,7 @@ export function ScriptureSearch({
           }}
         />
         <Input.Search
-          ref={input}
-          autoFocus
+          ref={attachInput}
           aria-label={t("搜索条件", "Search pattern")}
           placeholder={t("例如：起%神", "For example: beginning%God")}
           value={query}

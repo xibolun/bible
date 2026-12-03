@@ -914,7 +914,7 @@ function Reader({
       </div>
     );
   return (
-    <div className={`reader-shell ${searching ? "has-search" : ""}`}>
+    <div className="reader-shell">
       <aside className="sidebar" aria-label={t("书卷目录", "Books")}>
         <header className="brand">
           <img src="/bible.svg" alt="" />
