@@ -186,7 +186,99 @@ test("consecutive hits retain results, highlight the destination and persist reu
   await expect(history).toHaveCount(0);
 });
 
-test("docked search fits a narrow window and temporary marks preserve saved highlights", async ({
+for (const width of [1024, 1440]) {
+  test(`search slides over scripture without scrolling or resizing the reader at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    await expect(page.locator(".verses")).toBeVisible();
+    const reader = (await page.locator(".reading-main").boundingBox())!;
+    const chapters = await page.locator(".chapter-nav").boundingBox();
+    const footer = await page.locator(".reader-footer").boundingBox();
+    // Sample the transition itself: final screenshots miss autofocus scroll jumps.
+    const opening = page.evaluate(async () => {
+      const samples = [];
+      const deadline = performance.now() + 700;
+      do {
+        const shell = document.querySelector(".reader-shell")!;
+        const sidebar = document
+          .querySelector(".sidebar")!
+          .getBoundingClientRect();
+        const main = document
+          .querySelector(".reading-main")!
+          .getBoundingClientRect();
+        const panel = document
+          .querySelector(".search-drawer .ant-drawer-content-wrapper")
+          ?.getBoundingClientRect();
+        samples.push({
+          scroll: shell.scrollLeft,
+          sidebarX: sidebar.x,
+          mainX: main.x,
+          mainWidth: main.width,
+          panelX: panel?.x,
+        });
+        await new Promise(requestAnimationFrame);
+      } while (performance.now() < deadline);
+      return samples;
+    });
+    await page.keyboard.press("Control+f");
+    const input = page.getByRole("searchbox", {
+      name: "搜索条件",
+      exact: true,
+    });
+    await expect(input).toBeFocused();
+    await input.pressSequentially("God");
+    await expect(input).toHaveValue("God");
+    const samples = await opening;
+    expect(samples.length).toBeGreaterThan(5);
+    expect(
+      samples.every(
+        (frame) => frame.scroll === 0 && Math.abs(frame.sidebarX) < 1,
+      ),
+    ).toBe(true);
+    expect(
+      samples.every(
+        (frame) =>
+          Math.abs(frame.mainX - reader.x) < 1 &&
+          Math.abs(frame.mainWidth - reader.width) < 1,
+      ),
+    ).toBe(true);
+    const panel = (await page
+      .getByRole("dialog", { name: "经文搜索", exact: true })
+      .boundingBox())!;
+    expect(panel.x + panel.width).toBeCloseTo(width, 0);
+    expect(panel.x).toBeLessThan(reader.x + reader.width);
+    expect(
+      samples.some(
+        (frame) => frame.panelX !== undefined && frame.panelX > panel.x + 5,
+      ),
+    ).toBe(true);
+    expect(await page.locator(".chapter-nav").boundingBox()).toEqual(chapters);
+    expect(await page.locator(".reader-footer").boundingBox()).toEqual(footer);
+    await page.keyboard.press("Control+f");
+    await expect(input).toHaveJSProperty("selectionStart", 0);
+    await expect(input).toHaveJSProperty("selectionEnd", 3);
+    await input.pressSequentially("神爱");
+    await expect(input).toHaveValue("神爱");
+    await expect(page.locator(".reader-shell")).toHaveJSProperty(
+      "scrollLeft",
+      0,
+    );
+    await page.screenshot({
+      path: test.info().outputPath(`search-overlay-${width}.png`),
+      animations: "disabled",
+    });
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("dialog", { name: "经文搜索", exact: true }),
+    ).toHaveCount(0);
+    expect(await page.locator(".reading-main").boundingBox()).toEqual(reader);
+  });
+}
+
+test("overlay search fits a narrow window and temporary marks preserve saved highlights", async ({
   page,
   context,
 }) => {
@@ -215,7 +307,8 @@ test("docked search fits a narrow window and temporary marks preserve saved high
     .getByRole("dialog", { name: "经文搜索", exact: true })
     .boundingBox();
   const content = await verse.boundingBox();
-  expect(content!.x + content!.width).toBeLessThanOrEqual(bounds!.x);
+  expect(content!.x).toBeLessThan(bounds!.x);
+  expect(content!.x + content!.width).toBeGreaterThan(bounds!.x);
   await expect(
     page.getByRole("combobox", { name: "搜索译本", exact: true }),
   ).toBeInViewport();

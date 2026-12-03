@@ -63,9 +63,6 @@ mark {
   min-width: 1024px;
   overflow: hidden;
 }
-.reader-shell.has-search {
-  padding-right: var(--search-panel-width);
-}
 .verse-row.is-search-target {
   box-shadow: inset 3px 0 #ba8428;
   background: var(--reading-hover, #eaf0f4);
@@ -202,9 +199,6 @@ mark.search-keyword {
   gap: 3px;
   flex: 1;
   align-items: center;
-}
-.has-search .chapter-strip {
-  max-height: min(22vh, calc(160px / var(--font-scale, 1)));
 }
 .chapter-button {
   border: 0;
@@ -388,9 +382,6 @@ mark.search-keyword {
 .reader-footer .ant-btn {
   font-size: calc(11px * var(--font-scale, 1));
   color: #6a8393;
-}
-.has-search .reader-footer > span:nth-child(2) {
-  display: none;
 }
 .selection-toolbar {
   position: fixed;
@@ -584,6 +575,10 @@ mark.search-keyword {
 }
 .entry-selector {
   width: 100%;
+}
+.search-drawer {
+  /* A sliding input's caret must not expand the reader's scrollable area. */
+  contain: paint;
 }
 .search-drawer .ant-drawer-body {
   display: flex;

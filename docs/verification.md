@@ -36,6 +36,11 @@ literal escapes, ASCII case behavior and SQL-looking text treated as data. Go
 checks exercise real bundled text, pagination, empty results and invalid inputs.
 Browser checks verify toolbar order, removed focus/edge controls, shortcut
 contexts, offline search, translation switching and same-chapter verse jumps.
+Search-opening regressions sample real animation frames at 1024px and 1440px:
+the right-side drawer overlays scripture while the reader width, book directory,
+chapter list and footer remain stable, with no horizontal shell scroll. Initial
+and repeated shortcut focus must accept normal typing without scrolling; result
+navigation stays open and clicking visible scripture closes the overlay.
 Dictionary checks require Chinese meanings in the opening viewport before
 English statistics. Native smoke searches for Genesis 1:1 through the Go bridge.
 
